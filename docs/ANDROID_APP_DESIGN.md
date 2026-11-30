@@ -282,10 +282,16 @@ Implemented on `feature/mobile-app`:
 - Transport split: direct HTTPS client (TLS verification on, optional pins) and
   an outbound relay WebSocket whose frames carry only a request id plus an
   AES-GCM sealed payload.
+- Wire models match the live backend responses (`{items,total}` envelopes,
+  wrapped schedule updates, canonical device field names).
 - `./gradlew assembleDebug` produces a debug APK (verified with AGP 9.1,
   Kotlin 2.4, Gradle 9.5, SDK 36).
 
-Pending (tracked by issue #10): the backend `/api/mobile/pair` endpoint, relay
-service, push registration, and server-side per-device revocation. Until then
-the pairing button enters an explicitly labelled offline demo mode.
+Pending (tracked by issue #10): the relay service, push registration, and a
+real camera QR scanner. The backend now issues single-use pairing secrets,
+exchanges them for scoped device tokens (`/api/mobile/pair`), and lists or
+revokes paired phones from the Web UI (Settings → Paired phones). Until a relay
+is deployed, pair the app against the LAN/VPN address of the instance; the
+pairing button in the app enters its explicitly labelled offline demo mode
+until it has a token.
 

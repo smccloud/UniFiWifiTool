@@ -279,7 +279,7 @@ fun toUiModel(dto: DeviceDto): DeviceUiModel = DeviceUiModel(
             nextTransitionLabel = null
         )
     },
-    activeDiscipline = dto.activeDiscipline?.let(::toUiModel)
+    activeDiscipline = dto.discipline?.let(::toUiModel)
 )
 
 fun toUiModel(dto: DisciplineDto): DisciplineUiModel = DisciplineUiModel(
@@ -304,7 +304,7 @@ fun toUiModel(dto: AuditEntryDto): AuditEntryUiModel = AuditEntryUiModel(
     targetLabel = dto.targetLabel,
     targetMac = dto.targetMac,
     actor = dto.actor,
-    detailJson = dto.detail ?: "{}"
+    detailJson = dto.detail?.toString() ?: "{}"
 )
 
 /** Maps non-2xx controller failures to the degraded banner instead of a crash. */

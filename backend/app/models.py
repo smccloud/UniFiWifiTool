@@ -113,6 +113,26 @@ class User(Base):
         return (self.display_name or self.username)[:64]
 
 
+class MobileDevice(Base):
+    """A phone paired through the Web UI; authenticates with a bearer token."""
+
+    __tablename__ = "mobile_devices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    # SHA-256 of the device token; the plaintext is only returned once.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    token_prefix: Mapped[str] = mapped_column(String(16), nullable=False)
+    # Comma-separated subset of read,access,discipline,audit.
+    scopes: Mapped[str] = mapped_column(Text, default="read,access,discipline,audit", nullable=False)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 

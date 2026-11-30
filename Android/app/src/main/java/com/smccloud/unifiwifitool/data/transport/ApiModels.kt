@@ -2,6 +2,7 @@ package com.smccloud.unifiwifitool.data.transport
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Wire models for the planned mobile API (see issue #10).
@@ -55,14 +56,20 @@ data class ScheduleDto(
 )
 
 @Serializable
+data class ScheduleUpdateDto(
+    val schedule: ScheduleDto,
+    val apply: Boolean = true
+)
+
+@Serializable
 data class DisciplineDto(
     val id: Int? = null,
-    @SerialName("device_id") val deviceId: Int,
+    @SerialName("device_id") val deviceId: Int = 0,
     @SerialName("download_kbps") val downloadKbps: Int,
     @SerialName("upload_kbps") val uploadKbps: Int,
-    @SerialName("started_at") val startedAt: String,
-    @SerialName("expires_at") val expiresAt: String,
-    val actor: String,
+    @SerialName("started_at") val startedAt: String = "",
+    @SerialName("expires_at") val expiresAt: String = "",
+    val actor: String = "",
     @SerialName("end_reason") val endReason: String? = null
 )
 
@@ -76,25 +83,37 @@ data class DeviceDto(
     @SerialName("access_mode") val accessMode: String = "ignored",
     @SerialName("effective_access") val effectiveAccess: String = "ignored",
     @SerialName("observed_blocked") val observedBlocked: Boolean = false,
-    @SerialName("last_seen") val lastSeen: String? = null,
+    @SerialName("last_seen_at") val lastSeen: String? = null,
     @SerialName("is_online") val isOnline: Boolean = false,
-    val ip: String? = null,
-    val ssid: String? = null,
-    @SerialName("signal_dbm") val signalDbm: Int? = null,
+    @SerialName("ip_address") val ip: String? = null,
+    @SerialName("last_ssid") val ssid: String? = null,
+    @SerialName("last_signal") val signalDbm: Int? = null,
     val schedule: ScheduleDto? = null,
-    @SerialName("active_discipline") val activeDiscipline: DisciplineDto? = null
+    val discipline: DisciplineDto? = null
+)
+
+@Serializable
+data class DeviceListDto(
+    val items: List<DeviceDto> = emptyList(),
+    val total: Int = 0
 )
 
 @Serializable
 data class AuditEntryDto(
     val id: Int,
-    val timestamp: String,
+    @SerialName("created_at") val timestamp: String = "",
     val actor: String,
     val action: String,
     val result: String,
     @SerialName("target_mac") val targetMac: String? = null,
     @SerialName("target_label") val targetLabel: String? = null,
-    val detail: String? = null
+    val detail: JsonElement? = null
+)
+
+@Serializable
+data class AuditListDto(
+    val items: List<AuditEntryDto> = emptyList(),
+    val total: Int = 0
 )
 
 @Serializable

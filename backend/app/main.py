@@ -20,7 +20,7 @@ from app.discipline import expire_due_actions
 from app.heartbeat import telemetry_loop
 from app.reconcile import SyncBusy, run_sync
 from app.retention import purge_if_due
-from app.routes import audit, auth, clients, devices, setup, system, users
+from app.routes import audit, auth, clients, devices, mobile, setup, system, users
 from app.timeutil import utcnow
 from app.unifi.errors import UniFiError
 from app.unifi.service import UniFiService
@@ -207,6 +207,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(clients.router)
     app.include_router(audit.router)
     app.include_router(system.router)
+    app.include_router(mobile.router)
 
     _mount_frontend(app, settings.static_path)
     return app

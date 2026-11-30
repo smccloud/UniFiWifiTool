@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models import AuditLog, Device
 from app.schedule import Schedule, load_schedule, schedule_to_dict
+from app.timeutil import utcnow
 
 AccessMode = Literal["allowed", "blocked", "scheduled", "ignored"]
 EditableAccessMode = Literal["allowed", "blocked", "ignored"]
@@ -78,6 +79,7 @@ class DisciplineStart(BaseModel):
 
 class DisciplineOut(BaseModel):
     id: int
+    device_id: int
     status: str
     download_kbps: int
     upload_kbps: int
@@ -86,6 +88,7 @@ class DisciplineOut(BaseModel):
     ended_at: datetime | None = None
     end_reason: str | None = None
     last_error: str | None = None
+    actor: str = ""
 
 
 class DeviceOut(BaseModel):
@@ -109,6 +112,7 @@ class DeviceOut(BaseModel):
     last_ssid: str | None = None
     last_signal: int | None = None
     last_seen_at: datetime | None = None
+    is_online: bool = False
     unifi_client_id: str | None = None
     source: str
     created_by: str
@@ -318,6 +322,59 @@ class SetupRequest(BaseModel):
     password: str
 
 
+class MobilePairRequest(BaseModel):
+    pairing_secret: str = Field(min_length=1, max_length=256)
+    device_name: str = Field(min_length=1, max_length=64)
+
+
+class MobilePairResponse(BaseModel):
+    device_id: str
+    device_token: str
+    token_prefix: str
+    relay_session_key: str | None = None
+    instance_name: str
+    instance_version: str
+    paired_at: datetime
+    capabilities: list[str] = Field(default_factory=list)
+
+
+class MobilePairingResponse(BaseModel):
+    secret: str
+    expires_at: datetime
+    qr_uri: str
+
+
+class MobileDeviceOut(BaseModel):
+    device_id: str
+    name: str
+    token_prefix: str
+    scopes: list[str]
+    created_at: datetime
+    last_seen_at: datetime | None = None
+    revoked_at: datetime | None = None
+    active: bool
+
+
+class MobileDeviceList(BaseModel):
+    items: list[MobileDeviceOut]
+
+
+def mobile_device_out(device) -> MobileDeviceOut:  # noqa: ANN001
+    from app.mobile import scopes_for
+
+    return MobileDeviceOut(
+        device_id=str(device.id),
+        name=device.name,
+        token_prefix=device.token_prefix,
+        scopes=list(scopes_for(device)),
+        created_at=device.created_at,
+        last_seen_at=device.last_seen_at,
+        revoked_at=device.revoked_at,
+        active=device.revoked_at is None,
+    )
+
+
+
 def schedule_out(schedule: Schedule) -> ScheduleOut:
     payload = schedule_to_dict(schedule)
     assert payload is not None
@@ -349,6 +406,7 @@ def device_out(
         last_ssid=device.last_ssid,
         last_signal=device.last_signal,
         last_seen_at=device.last_seen_at,
+        is_online=_is_online(device.last_seen_at),
         unifi_client_id=device.unifi_client_id,
         source=device.source,
         created_by=device.created_by,
@@ -362,6 +420,7 @@ def device_out(
 def discipline_out(action) -> DisciplineOut:  # noqa: ANN001
     return DisciplineOut(
         id=action.id,
+        device_id=action.device_id,
         status=action.status,
         download_kbps=action.download_kbps,
         upload_kbps=action.upload_kbps,
@@ -370,7 +429,14 @@ def discipline_out(action) -> DisciplineOut:  # noqa: ANN001
         ended_at=action.ended_at,
         end_reason=action.end_reason,
         last_error=action.last_error,
+        actor=action.created_by or "",
     )
+
+
+def _is_online(last_seen_at: datetime | None) -> bool:
+    if last_seen_at is None:
+        return False
+    return last_seen_at >= utcnow() - timedelta(minutes=10)
 
 
 def audit_out(entry: AuditLog) -> AuditOut:

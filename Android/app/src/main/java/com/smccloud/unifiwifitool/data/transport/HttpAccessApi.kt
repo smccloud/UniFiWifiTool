@@ -59,17 +59,25 @@ class HttpAccessApi(
     override suspend fun listDevices(search: String?): List<DeviceDto> {
         val url = urlBuilder("/api/devices")
         if (!search.isNullOrBlank()) url.addQueryParameter("search", search)
-        return get(url.build().toString())
+        return get<DeviceListDto>(url.build().toString()).items
     }
 
     override suspend fun listAudit(limit: Int): List<AuditEntryDto> =
-        get(urlBuilder("/api/audit").addQueryParameter("limit", limit.toString()).build().toString())
+        get<AuditListDto>(
+            urlBuilder("/api/audit")
+                .addQueryParameter("limit", limit.toString())
+                .build()
+                .toString()
+        ).items
 
     override suspend fun setAccessMode(deviceId: Int, mode: String): DeviceDto =
         patch("/api/devices/$deviceId", json.encodeToString(AccessModeRequestDto(mode)))
 
     override suspend fun saveSchedule(deviceId: Int, schedule: ScheduleDto): DeviceDto =
-        post("/api/devices/$deviceId/schedule", json.encodeToString(schedule))
+        post(
+            "/api/devices/$deviceId/schedule",
+            json.encodeToString(ScheduleUpdateDto(schedule = schedule, apply = true))
+        )
 
     override suspend fun startDiscipline(deviceId: Int, request: DisciplineRequestDto): DisciplineDto =
         post("/api/devices/$deviceId/discipline", json.encodeToString(request))
