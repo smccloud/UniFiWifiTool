@@ -49,8 +49,18 @@ class WebSocketRelayConnection(
                     runCatching { json.decodeFromString<RelayFrame>(text) }
                         .onSuccess { frame ->
                             val deferred = pending.remove(frame.id) ?: return
+                            if (frame.error != null) {
+                                deferred.completeExceptionally(
+                                    TransportUnavailableException(
+                                        "Relay reported ${frame.error}"
+                                    )
+                                )
+                                return
+                            }
                             runCatching {
-                                val plaintext = cipher.open(Base64.decode(frame.payload, Base64.NO_WRAP))
+                                val payload = frame.payload
+                                    ?: error("Relay frame has no payload")
+                                val plaintext = cipher.open(Base64.decode(payload, Base64.NO_WRAP))
                                 json.decodeFromString<RelayPayloadResponse>(
                                     plaintext.toString(Charsets.UTF_8)
                                 )

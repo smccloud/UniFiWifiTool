@@ -8,12 +8,14 @@ stolen phone token cannot mint or restore another device.
 
 from __future__ import annotations
 
+import base64
 import re
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app import __version__, audit, mobile
+from app import __version__, audit, mobile, relay as relay_transport
 from app.auth import LoginRateLimiter, csrf_guard, get_current_user, login_key
 from app.config import get_settings
 from app.db import get_db
@@ -101,11 +103,14 @@ def pair_device(
     if owner_id == 0:
         owner_id = None
 
+    session_key = relay_transport.new_session_key()
+
     device = MobileDevice(
         name=name,
         token_hash=token_hash,
         token_prefix=prefix,
         scopes=",".join(mobile.DEFAULT_SCOPES),
+        relay_key_sealed=relay_transport.seal_session_key(session_key, get_settings()),
         user_id=owner_id,
         created_at=utcnow(),
     )
@@ -128,6 +133,7 @@ def pair_device(
         device_id=str(device.id),
         device_token=token,
         token_prefix=prefix,
+        relay_session_key=base64.b64encode(session_key).decode("ascii"),
         instance_name=mobile.instance_name(),
         instance_version=__version__,
         paired_at=device.created_at,
@@ -147,7 +153,9 @@ def create_pairing_secret(
 ):
     secret, expires_at = mobile.issue_pairing_secret(db, admin.id)
     base = str(request.base_url).rstrip("/")
-    qr_uri = f"unifiwifi://pair?instance={base}&secret={secret}"
+    qr_params = {"instance": base, "secret": secret}
+    qr_params.update(relay_transport.qr_relay_params(get_settings()))
+    qr_uri = "unifiwifi://pair?" + urlencode(qr_params)
     audit.record(
         db,
         actor=admin.audit_name,

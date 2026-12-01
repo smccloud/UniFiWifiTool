@@ -123,10 +123,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.telemetry_enabled:
             telemetry_task = asyncio.create_task(telemetry_loop(settings))
             logger.info("anonymous install tracking is enabled (opt-in)")
+        relay_task: asyncio.Task | None = None
+        relay_tunnel = None
+        if settings.relay_enabled:
+            if not (settings.relay_url and settings.relay_instance_id and settings.relay_instance_token):
+                logger.warning(
+                    "RELAY_ENABLED is set but RELAY_URL, RELAY_INSTANCE_ID or "
+                    "RELAY_INSTANCE_TOKEN is missing; relay stays off"
+                )
+            else:
+                from app.relay import RelayTunnel
+
+                relay_tunnel = RelayTunnel(app, settings)
+                relay_task = asyncio.create_task(relay_tunnel.run())
+                logger.info("outbound relay connector is enabled")
         try:
             yield
         finally:
-            for background_task in (task, telemetry_task):
+            if relay_tunnel is not None:
+                relay_tunnel.stop()
+            for background_task in (task, telemetry_task, relay_task):
                 if background_task is not None:
                     background_task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):

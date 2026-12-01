@@ -267,6 +267,9 @@ Android/
       repository/            # Remote repository and offline demo repository
 ```
 
+The relay server itself is a separate process (`relay/`), not part of the
+Android module.
+
 ## 8. Android implementation status
 
 Implemented on `feature/mobile-app`:
@@ -287,11 +290,14 @@ Implemented on `feature/mobile-app`:
 - `./gradlew assembleDebug` produces a debug APK (verified with AGP 9.1,
   Kotlin 2.4, Gradle 9.5, SDK 36).
 
-Pending (tracked by issue #10): the relay service, push registration, and a
-real camera QR scanner. The backend now issues single-use pairing secrets,
-exchanges them for scoped device tokens (`/api/mobile/pair`), and lists or
-revokes paired phones from the Web UI (Settings → Paired phones). Until a relay
-is deployed, pair the app against the LAN/VPN address of the instance; the
-pairing button in the app enters its explicitly labelled offline demo mode
-until it has a token.
+Pending (tracked by issue #10): pairing entirely through the relay, per-device
+relay credentials, push registration, and a real camera QR scanner. The backend
+now issues single-use pairing secrets and returns a per-device relay session
+key (sealed at rest), lists or revokes paired phones from the Web UI
+(Settings → Paired phones), and ships an outbound relay connector
+(`RELAY_ENABLED`). The companion relay service lives in `relay/`; see
+[`relay/README.md`](../relay/README.md) for deployment and the protocol.
+Pair on the LAN/VPN first, then the phone can use the relay session key; the
+pairing button in the app still enters its explicitly labelled offline demo
+mode until the app stores a token.
 

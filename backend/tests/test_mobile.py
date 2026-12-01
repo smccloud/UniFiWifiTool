@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -83,17 +85,23 @@ def test_pairing_exchange_and_bearer_session(client: TestClient):
     assert body["token_prefix"] == body["device_token"][: mobile.TOKEN_PREFIX_LENGTH]
     assert body["device_id"].isdigit()
     assert "read" in body["capabilities"]
-    assert body["relay_session_key"] is None
+    relay_key = base64.b64decode(body["relay_session_key"])
+    assert len(relay_key) == 32
+    assert body["relay_session_key"] != ""
 
     # Only the hash is stored; the plaintext token never touches the database.
     with get_engine().connect() as connection:
         row = connection.execute(
-            text("SELECT token_hash, token_prefix, name FROM mobile_devices")
+            text("SELECT token_hash, token_prefix, name, relay_key_sealed FROM mobile_devices")
         ).one()
     assert row.token_hash == mobile.hash_token(body["device_token"])
     assert row.token_hash != body["device_token"]
     assert row.token_prefix == body["token_prefix"]
     assert row.name == "Pixel 9"
+    # The relay session key is sealed at rest; the plaintext is only handed out
+    # once, in the pairing response.
+    assert row.relay_key_sealed
+    assert body["relay_session_key"] not in row.relay_key_sealed
 
     # The token authenticates read calls without a cookie or CSRF header.
     devices = client.get("/api/devices", headers=bearer(body["device_token"]))

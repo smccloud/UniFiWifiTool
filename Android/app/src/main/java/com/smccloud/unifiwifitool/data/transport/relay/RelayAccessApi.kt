@@ -10,6 +10,7 @@ import com.smccloud.unifiwifitool.data.transport.ErrorDto
 import com.smccloud.unifiwifitool.data.transport.PairRequestDto
 import com.smccloud.unifiwifitool.data.transport.PairResponseDto
 import com.smccloud.unifiwifitool.data.transport.ScheduleDto
+import com.smccloud.unifiwifitool.data.transport.ScheduleUpdateDto
 import com.smccloud.unifiwifitool.data.transport.SystemStatusDto
 import com.smccloud.unifiwifitool.data.transport.AccessModeRequestDto
 import kotlinx.serialization.encodeToString
@@ -42,7 +43,11 @@ class RelayAccessApi(
         call("PATCH", "/api/devices/$deviceId", json.encodeToString(AccessModeRequestDto(mode)))
 
     override suspend fun saveSchedule(deviceId: Int, schedule: ScheduleDto): DeviceDto =
-        call("POST", "/api/devices/$deviceId/schedule", json.encodeToString(schedule))
+        call(
+            "POST",
+            "/api/devices/$deviceId/schedule",
+            json.encodeToString(ScheduleUpdateDto(schedule = schedule, apply = true))
+        )
 
     override suspend fun startDiscipline(deviceId: Int, request: DisciplineRequestDto): DisciplineDto =
         call("POST", "/api/devices/$deviceId/discipline", json.encodeToString(request))

@@ -23,8 +23,10 @@ data class RelayPayloadResponse(
 @Serializable
 data class RelayFrame(
     val id: String,
-    /** Base64(AES-GCM(iv || ciphertext)) */
-    val payload: String
+    /** Base64(AES-GCM(iv || ciphertext)); absent on relay-generated errors. */
+    val payload: String? = null,
+    /** Relay-level failure such as instance_offline or rate_limited. */
+    val error: String? = null
 )
 
 data class RelayRequest(

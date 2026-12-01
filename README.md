@@ -447,6 +447,24 @@ The `DOCKER_NETWORK` parameter defaults to `default`, so build and test containe
 use the Docker bridge network. Set it to `host` on restricted/nested/rootless CI
 agents where bridge/veth creation is unavailable.
 
+## Remote mobile access (relay)
+
+The Android companion app can reach the instance from cellular data without
+opening an inbound port. The instance keeps an outbound WebSocket to a small
+relay service; phones send AES-256-GCM sealed frames that only the instance can
+open.
+
+1. Deploy the relay behind TLS: see [relay/README.md](relay/README.md).
+2. Set `RELAY_ENABLED=true`, `RELAY_URL`, `RELAY_INSTANCE_ID`, and
+   `RELAY_INSTANCE_TOKEN` on the instance.
+3. Pair the phone in **Settings → Paired phones**; pairing returns the
+   per-device relay session key, sealed with `SECRET_KEY` at rest.
+4. Revoke a lost phone from the same panel; the token fails on its next request.
+
+The relay sees connection metadata and frame sizes only. It never sees bearer
+tokens, device names, MAC addresses, or request bodies. Pairing over the relay
+and per-device relay credentials are still in progress (issue #10).
+
 ## Configuration highlights
 
 | Variable | Default | Purpose |
@@ -472,6 +490,11 @@ agents where bridge/veth creation is unavailable.
 | `SCHEDULER_ENABLED` | `true` | Background reconciliation and retention loop. |
 | `SCHEDULER_INTERVAL_SECONDS` | `30` | Transition check interval. |
 | `ENABLE_SSID_ALLOWLIST` | `false` | Experimental per-SSID MAC filter writes. |
+| `RELAY_ENABLED` | `false` | Connect out to the mobile relay service. |
+| `RELAY_URL` | — | Relay base URL (`https://` or `wss://`). |
+| `RELAY_INSTANCE_ID` / `RELAY_INSTANCE_TOKEN` | — | Must match the relay's `RELAY_INSTANCES` entry. |
+| `RELAY_REQUEST_TIMEOUT_SECONDS` | `15` | Per tunnelled request timeout. |
+| `RELAY_RECONNECT_MAX_SECONDS` | `60` | Maximum reconnect backoff. |
 
 Discipline Mode has no dedicated environment variables; it uses the classic
 controller credentials described above.

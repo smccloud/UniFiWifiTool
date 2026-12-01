@@ -125,6 +125,8 @@ class MobileDevice(Base):
     token_prefix: Mapped[str] = mapped_column(String(16), nullable=False)
     # Comma-separated subset of read,access,discipline,audit.
     scopes: Mapped[str] = mapped_column(Text, default="read,access,discipline,audit", nullable=False)
+    # AES-256-GCM relay session key, sealed with a key derived from SECRET_KEY.
+    relay_key_sealed: Mapped[str | None] = mapped_column(Text, nullable=True)
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
     )
