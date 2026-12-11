@@ -14,7 +14,7 @@ RUN npm run build
 # ---------------------------------------------------------------------------
 # Runtime
 # ---------------------------------------------------------------------------
-FROM python:3.13-alpine AS runtime
+FROM python:3.13-alpine3.25 AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -23,8 +23,32 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Apply the available Alpine security updates to the base packages.
-RUN apk upgrade --no-cache
+# Apply the available Alpine security updates to the base packages, then verify
+# the versions that carry the fixes for the CVEs affecting this image:
+#   - busybox >= 1.38.0-r9  fixes CVE-2026-140044
+#   - musl    >= 1.2.6-r6   fixes CVE-2026-107891
+#   - openssl >= 3.5.10-r0  fixes CVE-2026-84785, CVE-2026-84786,
+#     CVE-2026-107493, CVE-2026-107494, CVE-2026-120666, CVE-2026-121482,
+#     and CVE-2026-124709
+# Fail the build rather than publish an image with a vulnerable base package.
+ARG BUSYBOX_MIN_VERSION=1.38.0-r9
+ARG MUSL_MIN_VERSION=1.2.6-r6
+ARG OPENSSL_MIN_VERSION=3.5.10-r0
+RUN set -eu; \
+    apk upgrade --no-cache; \
+    require_min() { \
+        pkg="$1"; \
+        min="$2"; \
+        installed="$(apk info -v "$pkg" | head -n 1 | sed "s/^$pkg-//")"; \
+        if [ "$(apk version -t "$installed" "$min")" = "<" ]; then \
+            echo "$pkg $installed is older than required $min" >&2; \
+            exit 1; \
+        fi; \
+    }; \
+    require_min busybox "$BUSYBOX_MIN_VERSION"; \
+    require_min musl "$MUSL_MIN_VERSION"; \
+    require_min libssl3 "$OPENSSL_MIN_VERSION"; \
+    require_min libcrypto3 "$OPENSSL_MIN_VERSION"
 
 RUN addgroup -S app \
     && adduser -S -G app -h /app -H -s /sbin/nologin app

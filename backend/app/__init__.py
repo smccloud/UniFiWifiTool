@@ -20,7 +20,7 @@ def _read_version() -> str:
             value = candidate.read_text(encoding="utf-8").strip()
             if value:
                 return value
-    return "1.2.1"
+    return "1.2.2"
 
 
 __version__ = _read_version()
