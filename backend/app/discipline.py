@@ -57,6 +57,7 @@ def start_discipline(
     upload_kbps: int,
     expires_at: datetime,
     actor: str,
+    user_id: int | None = None,
     request_id: str | None = None,
 ) -> DisciplineAction:
     if download_kbps < 1 or upload_kbps < 1:
@@ -104,6 +105,7 @@ def start_discipline(
     audit.record(
         db,
         actor=actor,
+        user_id=user_id,
         action="discipline_started",
         target_mac=device.mac,
         detail={
@@ -135,6 +137,7 @@ def end_discipline(
     action: DisciplineAction,
     *,
     actor: str,
+    user_id: int | None = None,
     reason: str = "manual",
     request_id: str | None = None,
 ) -> tuple[bool, str | None]:
@@ -147,6 +150,7 @@ def end_discipline(
         audit.record(
             db,
             actor=actor,
+            user_id=user_id,
             action="discipline_ended",
             target_mac=action.mac,
             result="failure",
@@ -163,6 +167,7 @@ def end_discipline(
         audit.record(
             db,
             actor=actor,
+            user_id=user_id,
             action="discipline_ended",
             target_mac=action.mac,
             result="failure",
@@ -179,6 +184,7 @@ def end_discipline(
         audit.record(
             db,
             actor=actor,
+            user_id=user_id,
             action="discipline_ended",
             target_mac=action.mac,
             result="failure",
@@ -202,6 +208,7 @@ def end_discipline(
     audit.record(
         db,
         actor=actor,
+        user_id=user_id,
         action="discipline_ended",
         target_mac=action.mac,
         detail={

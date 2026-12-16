@@ -118,6 +118,22 @@ def test_start_discipline_creates_group_and_assigns(db):
     assert any(entry.action == "discipline_started" for entry in db.query(AuditLog).all())
 
 
+def test_discipline_audit_records_user_id(db):
+    device = add_device(db)
+    service = FakeService()
+
+    action = start(db, device, service, user_id=42)
+    started = db.query(AuditLog).filter_by(action="discipline_started").one()
+    assert started.user_id == 42
+
+    ok, _warning = end_discipline(
+        db, service, action, actor="parent", user_id=42, reason="manual"
+    )
+    assert ok is True
+    ended = db.query(AuditLog).filter_by(action="discipline_ended").one()
+    assert ended.user_id == 42
+
+
 def test_start_discipline_uses_default_group_when_unassigned(db):
     device = add_device(db)
     service = FakeService(previous_group=None)
