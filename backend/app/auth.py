@@ -235,6 +235,14 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if settings.auth_disabled:
         return _dev_user()
 
+    authorization = request.headers.get("authorization", "")
+    if authorization.lower().startswith("bearer "):
+        # Paired mobile devices never use the cookie session. Imported here to
+        # avoid a circular import at module load time.
+        from app import mobile
+
+        return mobile.resolve_bearer(request, db, authorization)  # type: ignore[return-value]
+
     uid = request.session.get("uid")
     username = request.session.get("user")
     user: User | None = None
@@ -287,6 +295,10 @@ def is_admin(user: User) -> bool:
 
 
 def csrf_guard(request: Request) -> None:
+    # Bearer-token requests are not cookie-authenticated, so they carry no CSRF
+    # surface. The token itself proves intent.
+    if request.headers.get("authorization", "").lower().startswith("bearer "):
+        return
     if request.method in SAFE_METHODS or get_settings().auth_disabled:
         return
     expected = request.session.get("csrf")

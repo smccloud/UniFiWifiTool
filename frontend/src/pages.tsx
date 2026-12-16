@@ -27,6 +27,8 @@ import type {
   Device,
   EditableAccessMode,
   LicenseInfo,
+  MobilePairedDevice,
+  MobilePairing,
   Role,
   Schedule,
   Status,
@@ -1856,6 +1858,179 @@ function UsersPanel({ me }: { me: CurrentUser }) {
   );
 }
 
+function MobileDevicesPanel() {
+  const [devices, setDevices] = useState<MobilePairedDevice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [pairing, setPairing] = useState<MobilePairing | null>(null);
+  const [pairingBusy, setPairingBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await api.mobileDevices();
+      setDevices(data.items);
+      setError("");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function startPairing() {
+    setPairingBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      setPairing(await api.createMobilePairing());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setPairingBusy(false);
+    }
+  }
+
+  async function revoke(device: MobilePairedDevice) {
+    if (!window.confirm(`Revoke ${device.name}? Its token stops working immediately.`)) {
+      return;
+    }
+    setBusyId(device.device_id);
+    setError("");
+    setNotice("");
+    try {
+      const data = await api.revokeMobileDevice(device.device_id);
+      setDevices(data.items);
+      setNotice(`${device.name} was revoked.`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function copySecret() {
+    if (!pairing) return;
+    try {
+      await navigator.clipboard.writeText(pairing.secret);
+      setNotice("Pairing secret copied. It works once and expires in five minutes.");
+    } catch {
+      setError("Could not copy to the clipboard. Select the secret and copy it manually.");
+    }
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <h2>Paired phones</h2>
+          <p className="muted small">
+            Phones use a scoped bearer token and never expose the Web UI to the internet.
+          </p>
+        </div>
+        <button className="button button-primary" onClick={startPairing} disabled={pairingBusy}>
+          {pairingBusy ? "Preparing…" : "Pair a phone"}
+        </button>
+      </div>
+
+      {error ? <ErrorBanner message={error} onDismiss={() => setError("")} /> : null}
+      {notice ? (
+        <div className="banner banner-success">
+          <span>{notice}</span>
+          <button className="icon-button" onClick={() => setNotice("")} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      {pairing ? (
+        <div className="banner banner-info mobile-pairing">
+          <div>
+            <strong>Pairing secret</strong>
+            <p className="muted small">
+              Enter this secret on the phone before {formatDateTime(pairing.expires_at)}. It can be
+              used once.
+            </p>
+            <code className="mono mobile-pairing-secret">{pairing.secret}</code>
+            <p className="muted small mono">{pairing.qr_uri}</p>
+          </div>
+          <div className="button-row">
+            <button className="button button-ghost" onClick={copySecret}>
+              Copy secret
+            </button>
+            <button className="button button-ghost" onClick={() => setPairing(null)}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <Spinner label="Loading paired devices" />
+      ) : devices.length ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Token</th>
+                <th>Paired</th>
+                <th>Last seen</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {devices.map((device) => (
+                <tr key={device.device_id}>
+                  <td>
+                    <strong>{device.name}</strong>
+                    <div className="muted small">{device.scopes.join(", ")}</div>
+                  </td>
+                  <td className="mono small">{device.token_prefix}…</td>
+                  <td>{formatDateTime(device.created_at)}</td>
+                  <td>{device.last_seen_at ? relativeTime(device.last_seen_at) : "Never"}</td>
+                  <td>
+                    <span className={`badge ${device.active ? "badge-allowed" : "badge-ignored"}`}>
+                      {device.active ? "Active" : "Revoked"}
+                    </span>
+                  </td>
+                  <td>
+                    {device.active ? (
+                      <button
+                        className="button button-small button-danger-ghost"
+                        disabled={busyId === device.device_id}
+                        onClick={() => void revoke(device)}
+                      >
+                        Revoke
+                      </button>
+                    ) : (
+                      <span className="muted small">
+                        {device.revoked_at ? formatDateTime(device.revoked_at) : "—"}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState
+          title="No paired phones"
+          hint="Pair the Android app to use it away from home without opening any ports."
+        />
+      )}
+    </section>
+  );
+}
+
 export function SettingsPage({
   status,
   me,
@@ -2216,6 +2391,7 @@ export function SettingsPage({
         )}
       </section>
 
+      {canWrite ? <MobileDevicesPanel /> : null}
       {canWrite ? <UsersPanel me={me} /> : null}
       <AccountPanel me={me} />
 

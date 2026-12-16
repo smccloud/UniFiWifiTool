@@ -986,6 +986,30 @@ input::placeholder {
   color: var(--success-banner-text);
 }
 
+.mobile-pairing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.mobile-pairing > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.mobile-pairing-secret {
+  display: block;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-inset, rgba(0, 0, 0, 0.06));
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .warning-list,
 .security-list {
   margin: 12px 0 0;

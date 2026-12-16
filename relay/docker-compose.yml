@@ -1,0 +1,14 @@
+services:
+  relay:
+    build:
+      context: .
+    image: smccloud/unifi-wifi-tool-relay:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # JSON map of instance id -> agent bearer token. Generate both with
+      #   python -c "import secrets; print(secrets.token_urlsafe(48))"
+      RELAY_INSTANCES: '{"home-demo":"replace-with-a-long-random-token"}'
+      RELAY_MAX_FRAME_BYTES: "262144"
+      RELAY_LOG_LEVEL: "INFO"

@@ -125,6 +125,14 @@ def _migrate_sqlite(engine: Engine) -> None:
             connection.exec_driver_sql(
                 "ALTER TABLE audit_log ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"
             )
+        mobile_columns = {
+            row[1]
+            for row in connection.exec_driver_sql("PRAGMA table_info(mobile_devices)")
+        }
+        if mobile_columns and "relay_key_sealed" not in mobile_columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE mobile_devices ADD COLUMN relay_key_sealed TEXT"
+            )
 
 
 def dispose_engine() -> None:

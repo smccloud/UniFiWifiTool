@@ -222,3 +222,24 @@ export interface LicenseInfo {
   spdx: string;
   text: string;
 }
+
+export interface MobilePairedDevice {
+  device_id: string;
+  name: string;
+  token_prefix: string;
+  scopes: string[];
+  created_at: string;
+  last_seen_at: string | null;
+  revoked_at: string | null;
+  active: boolean;
+}
+
+export interface MobilePairedDevices {
+  items: MobilePairedDevice[];
+}
+
+export interface MobilePairing {
+  secret: string;
+  expires_at: string;
+  qr_uri: string;
+}

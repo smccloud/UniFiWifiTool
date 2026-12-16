@@ -64,6 +64,14 @@ class Settings(BaseSettings):
     scheduler_interval_seconds: int = Field(default=30, ge=5, le=3600)
     enable_ssid_allowlist: bool = False
 
+    # --- Outbound relay (mobile app) --------------------------------------
+    relay_enabled: bool = False
+    relay_url: str = ""
+    relay_instance_id: str = ""
+    relay_instance_token: str = ""
+    relay_request_timeout_seconds: float = Field(default=15.0, ge=1, le=120)
+    relay_reconnect_max_seconds: float = Field(default=60.0, ge=5, le=600)
+
     # --- Anonymous install tracking (opt-in) -----------------------------
     telemetry_enabled: bool = False
     telemetry_url: str = "https://unifiwifitool.smccloud.com/api/v1/heartbeat"
@@ -84,6 +92,16 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_telemetry_url(cls, value: str) -> str:
         return value.strip().rstrip("/")
+
+    @field_validator("relay_url")
+    @classmethod
+    def _strip_relay_url(cls, value: str) -> str:
+        return value.strip().rstrip("/")
+
+    @field_validator("relay_instance_id", "relay_instance_token")
+    @classmethod
+    def _strip_relay_values(cls, value: str) -> str:
+        return value.strip()
 
     @field_validator("deployment_type")
     @classmethod

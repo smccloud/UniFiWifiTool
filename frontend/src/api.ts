@@ -7,6 +7,8 @@ import type {
   EditableAccessMode,
   LicenseInfo,
   Me,
+  MobilePairedDevices,
+  MobilePairing,
   Role,
   Schedule,
   SetupStatus,
@@ -262,4 +264,12 @@ export const api = {
 
   purgeAudit: () =>
     request<AuditPurgeResult>("/api/system/audit-purge", { method: "POST" }),
+
+  mobileDevices: () => request<MobilePairedDevices>("/api/mobile/devices"),
+
+  createMobilePairing: () =>
+    request<MobilePairing>("/api/mobile/pairing", { method: "POST" }),
+
+  revokeMobileDevice: (id: string) =>
+    request<MobilePairedDevices>(`/api/mobile/devices/${id}`, { method: "DELETE" }),
 };
