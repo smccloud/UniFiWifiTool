@@ -1,6 +1,6 @@
 [project]
 name = "unifi-wifi-tool-backend"
-version = "1.2.2"
+version = "1.3.0"
 description = "Manage device access to UniFi WiFi networks"
 license = {text = "MIT"}
 requires-python = ">=3.12"
